@@ -1,0 +1,504 @@
+{
+  "info": {
+    "name": "Lawyeredit API",
+    "description": "Run against a local disposable database. The collection registers a new test account and cleans up the debate and application it creates.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('ok');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"Postman Tester\",\n  \"email\": \"{{email}}\",\n  \"password\": \"postman-test-password\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('email', 'postman-' + Date.now() + '@example.com');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => {",
+              "  pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/session"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().username).to.eql('Postman Tester');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create debate",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/debates",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"What should internships teach?\",\n  \"body\": \"Discuss a goal for an engineering internship.\",\n  \"topic\": \"Engineering\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.collectionVariables.set('debateId', pm.response.json().id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post argument",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/debates/{{debateId}}/arguments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"A scoped project teaches ownership.\",\n  \"stance\": \"For\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.collectionVariables.set('argumentId', pm.response.json().id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post nested reply",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/debates/{{debateId}}/arguments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"How should scope be decided?\",\n  \"stance\": \"Question\",\n  \"parentId\": \"{{argumentId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => {",
+              "  pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vote",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/debates/{{debateId}}/vote",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"value\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save debate",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/debates/{{debateId}}/saved",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"saved\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read thread",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/debates/{{debateId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const thread = pm.response.json();",
+              "  pm.expect(thread.debate.score).to.eql(1);",
+              "  pm.expect(thread.arguments[1].parentId).to.eql(Number(pm.collectionVariables.get('argumentId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List saved debates",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/debates?saved=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().items).to.have.lengthOf(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add application",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/applications",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company\": \"Example Co\",\n  \"role\": \"SDE Intern\",\n  \"stage\": \"Applied\",\n  \"link\": \"\",\n  \"deadline\": \"\",\n  \"notes\": \"Review project before interview.\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.collectionVariables.set('applicationId', pm.response.json().id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update application",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/applications/{{applicationId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company\": \"Example Co\",\n  \"role\": \"SDE Intern\",\n  \"stage\": \"Interviewing\",\n  \"link\": \"\",\n  \"deadline\": \"\",\n  \"notes\": \"Review project before interview.\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List applications",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()[0].stage).to.eql('Interviewing');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete application",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/applications/{{applicationId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete debate",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/debates/{{debateId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sign out",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject signed-out access",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/applications"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sign back in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"postman-test-password\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "End session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

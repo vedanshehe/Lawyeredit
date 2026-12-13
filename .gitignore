@@ -31,6 +31,10 @@ node_modules/
 
 # build
 dist/
+data/
+.env*
+playwright-report/
+test-results/
 
 # misc
 .DS_Store
