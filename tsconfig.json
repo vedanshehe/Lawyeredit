@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true, "noEmit": true, "jsx": "react-jsx",
+    "strict": true, "skipLibCheck": true, "esModuleInterop": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": ["api", "src", "tests", "shared.ts", "vite.config.ts", "playwright.config.ts"]
+}

@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+
+test('register, post an argument, save a debate and track an internship', async ({ page }) => {
+  const unique = Date.now().toString();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Make your case.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Display name').fill('Browser Tester');
+  await page.getByLabel('Email').fill('browser-' + unique + '@example.com');
+  await page.getByLabel('Password').fill('browser-test-password');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('link', { name: 'Start a debate' }).click();
+  const motion = 'Should onboarding start with a bug fix? ' + unique;
+  await page.getByLabel('Motion').fill(motion);
+  await page.getByLabel('Context').fill('Discuss what helps new contributors learn.');
+  await page.getByRole('button', { name: 'Publish debate' }).click();
+  await expect(page.getByRole('heading', { name: motion })).toBeVisible();
+  await page.getByLabel('Your argument').fill('A small fix helps build confidence.');
+  await page.getByRole('button', { name: 'Post argument' }).click();
+  await expect(page.getByText('A small fix helps build confidence.')).toBeVisible();
+  await page.getByRole('button', { name: 'Reply', exact: true }).click();
+  await page.getByLabel('Your argument').fill('What makes a fix small enough?');
+  await page.getByRole('button', { name: 'Post argument' }).click();
+  await expect(page.locator('.argument .argument')).toContainText('What makes a fix small enough?');
+  await page.getByRole('button', { name: 'Upvote' }).click();
+  await expect(page.getByRole('button', { name: 'Upvote' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '◇ Save' }).click();
+  await expect(page.getByRole('button', { name: '◆ Saved' })).toBeVisible();
+  await page.getByRole('link', { name: 'Saved', exact: true }).click();
+  await expect(page.getByRole('link', { name: motion })).toBeVisible();
+  await page.getByRole('link', { name: 'Internship tracker', exact: true }).click();
+  await page.getByRole('button', { name: 'Add application' }).click();
+  await page.getByLabel('Company').fill('Example Co');
+  await page.getByLabel('Role', { exact: true }).fill('SDE Intern');
+  await page.getByRole('button', { name: 'Save application' }).click();
+  await expect(page.getByRole('heading', { name: 'SDE Intern' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.locator('select[name=stage]').selectOption('Interviewing');
+  await page.getByRole('button', { name: 'Save application' }).click();
+  await expect(page.locator('.application').getByText('Interviewing', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'SDE Intern' })).toHaveCount(0);
+});
+
+test('mobile layout fits the viewport and filters work', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Public policy' }).click();
+  await expect(page.getByRole('heading', { name: 'Public policy' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Should employers publish salary ranges for every internship?' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Search debates' }).fill('no-such-motion');
+  await expect(page.getByText('No debates match these filters.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
