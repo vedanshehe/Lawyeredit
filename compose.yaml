@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    environment:
+      HOST: 0.0.0.0
+      DB_PATH: /app/data/lawyeredit.sqlite
+      SECURE_COOKIES: '1'
+      TRUST_PROXY_HOPS: '1'
+      PUBLIC_ORIGIN: https://${LAWYEREDIT_SITE:?Set LAWYEREDIT_SITE to your hostname}
+      SEED_DEBATES: ${SEED_DEBATES:-0}
+    volumes:
+      - database:/app/data
+  proxy:
+    image: caddy:2-alpine
+    depends_on: [app]
+    environment:
+      LAWYEREDIT_SITE: ${LAWYEREDIT_SITE}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+volumes:
+  database:
+  caddy-data:

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import bcrypt from 'bcryptjs';
 import { createApp } from '../api/app.ts';
+import { snapshot } from '../api/backup.ts';
 import { importLegacy } from '../api/import-legacy.ts';
 
 async function setup(t: TestContext, db = new DatabaseSync(':memory:')) {
@@ -16,8 +17,8 @@ async function setup(t: TestContext, db = new DatabaseSync(':memory:')) {
   const address = server.address();
   assert(address && typeof address === 'object');
   const { port } = address;
-  async function request(path: string, status: number, method = 'GET', body?: unknown, cookie?: string) {
-    const headers = new Headers();
+  async function request(path: string, status: number, method = 'GET', body?: unknown, cookie?: string, extra?: HeadersInit) {
+    const headers = new Headers(extra);
     if (cookie) headers.set('Cookie', cookie);
     if (body !== undefined) headers.set('Content-Type', 'application/json');
     const response = await fetch('http://127.0.0.1:' + port + '/api' + path, {
@@ -79,6 +80,32 @@ test('debates, threads, account permissions, bookmarks and application privacy',
   await request(thread, 404);
   await request('/logout', 204, 'POST', undefined, owner.cookie);
   await request('/applications', 401, 'GET', undefined, owner.cookie);
+});
+
+test('cross-origin writes leave the current session intact', async t => {
+  const { request } = await setup(t);
+  const account = await request('/register', 201, 'POST', {
+    username: 'Test User', email: 'csrf@example.com', password: 'test password 123',
+  });
+  const cookie = account.cookie!.split(';')[0];
+  await request('/logout', 403, 'POST', undefined, cookie, { Origin: 'https://elsewhere.example' });
+  await request('/logout', 403, 'POST', undefined, cookie, { 'Sec-Fetch-Site': 'same-site' });
+  assert.equal((await request('/session', 200, 'GET', undefined, cookie)).payload.username, 'Test User');
+});
+
+test('online backup restores committed WAL data and preserves existing backups', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'lawyeredit-backup-'));
+  const source = join(dir, 'active.sqlite');
+  const destination = join(dir, 'backup.sqlite');
+  const db = new DatabaseSync(source);
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  createApp(db, { seed: true });
+  await snapshot(source, destination);
+  db.exec('DELETE FROM debates');
+  await assert.rejects(snapshot(source, destination), { code: 'EEXIST' });
+  const restored = new DatabaseSync(destination, { readOnly: true });
+  try { assert.equal(restored.prepare('SELECT count(*) AS count FROM debates').get()?.count, 4); }
+  finally { restored.close(); }
 });
 
 test('legacy exports retain authors, reply parents, and working passwords', async t => {

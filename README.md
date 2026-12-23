@@ -22,8 +22,31 @@ For a production build, run `npm run build` followed by `npm start`. Express ser
 | `DB_PATH` | `data/lawyeredit.sqlite` | SQLite file. Use `:memory:` for disposable runs. |
 | `SEED_DEBATES` | `1` | Set to `0` to skip the sample content on a fresh database. |
 | `SECURE_COOKIES` | `0` | Set to `1` when serving over HTTPS. |
+| `PUBLIC_ORIGIN` | Request origin | Canonical HTTPS origin for validating browser writes behind a reverse proxy. |
+| `TRUST_PROXY_HOPS` | `0` | Trusted proxy count for per-client rate limits. The Compose stack uses one private proxy hop. |
 
-For hosting, use HTTPS and a persistent volume for the database.
+## Run over HTTPS
+
+The Compose stack runs the app behind Caddy and stores its database and TLS state on separate persistent volumes. Point your domain at the host and allow inbound TCP ports 80 and 443. Set `LAWYEREDIT_SITE` to the hostname in a root `.env`, then run:
+
+```sh
+docker compose up --build -d
+```
+
+Caddy obtains the certificate for a publicly reachable hostname. For a local TLS test, use `LAWYEREDIT_SITE=localhost` and trust the local Caddy root only on the test machine. The app uses Secure session cookies in this stack. Cross-origin browser writes are rejected using Origin and Fetch Metadata checks.
+
+## Back up and restore
+
+For a local installation run `npm run backup -- data/snapshot.sqlite`. For Compose, run the backup inside the app container and copy it to a protected location:
+
+```sh
+docker compose exec app npm run backup -- /app/data/snapshot.sqlite
+docker compose cp app:/app/data/snapshot.sqlite ./snapshot.sqlite
+```
+
+Use a unique path on each run. The SQLite backup API includes committed WAL data while the app runs. The command verifies the copy before publishing it. Treat backups as sensitive because they contain account and tracker data.
+
+To validate a restore, start a separate app with `DB_PATH` pointing to a copy of the snapshot and `SEED_DEBATES=0`, then check the debates and sign in to check your tracker. Stop the target app before a full restore and point it to a fresh writable copy at a new path to avoid mixing it with the old database's WAL files.
 
 ## Technical design
 

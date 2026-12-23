@@ -20,7 +20,9 @@ const application = z.object({
   deadline: z.union([z.literal(''), z.iso.date()]), notes: z.string().trim().max(2000),
 });
 
-export function createApp(db: DatabaseSync, { secureCookies = false, seed = false } = {}) {
+export function createApp(db: DatabaseSync, { secureCookies = false, seed = false, publicOrigin, trustProxy = false }: {
+  secureCookies?: boolean; seed?: boolean; publicOrigin?: string; trustProxy?: false | number;
+} = {}) {
   db.exec(`
     PRAGMA foreign_keys = ON;
     PRAGMA busy_timeout = 5000;
@@ -56,12 +58,17 @@ export function createApp(db: DatabaseSync, { secureCookies = false, seed = fals
 
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', trustProxy);
   app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
   const api = express.Router();
   app.use('/api', api);
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (req.get('Sec-Fetch-Site') === 'cross-site' && !['GET', 'HEAD'].includes(req.method)) {
+    const fetchSite = req.get('Sec-Fetch-Site');
+    const origin = req.get('Origin');
+    const expectedOrigin = publicOrigin ?? `${req.protocol}://${req.get('Host')}`;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+        (fetchSite === 'cross-site' || fetchSite === 'same-site' || (origin && origin !== expectedOrigin))) {
       res.status(403).json({ error: 'Cross-site writes are blocked.' });
       return;
     }
